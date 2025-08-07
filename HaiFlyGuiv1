@@ -1,0 +1,132 @@
+-- 📜 LocalScript – đặt trong StarterPlayerScripts
+
+-- GUI Setup
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "HaidzFlyGUI"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 200, 0, 130)
+frame.Position = UDim2.new(0, 20, 0, 100)
+frame.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+frame.BorderSizePixel = 0
+
+local title = Instance.new("TextLabel", frame)
+title.Text = "Haidz Fly GUI"
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.SourceSansBold
+title.TextScaled = true
+
+local flyButton = Instance.new("TextButton", frame)
+flyButton.Text = "Toggle Fly"
+flyButton.Size = UDim2.new(1, -20, 0, 40)
+flyButton.Position = UDim2.new(0, 10, 0, 40)
+flyButton.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+flyButton.TextColor3 = Color3.new(1, 1, 1)
+flyButton.Font = Enum.Font.SourceSans
+flyButton.TextScaled = true
+
+local speedBox = Instance.new("TextBox", frame)
+speedBox.Text = "50"
+speedBox.Size = UDim2.new(1, -20, 0, 30)
+speedBox.Position = UDim2.new(0, 10, 0, 85)
+speedBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+speedBox.TextColor3 = Color3.new(0, 0, 0)
+speedBox.Font = Enum.Font.SourceSans
+speedBox.TextScaled = true
+
+-- Fly Logic
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local flying = false
+local hrp = char:WaitForChild("HumanoidRootPart")
+local bv, bg
+local velocity = Vector3.zero
+
+local control = {
+	F = 0,
+	B = 0,
+	L = 0,
+	R = 0,
+	U = 0,
+	D = 0
+}
+
+-- Key input handler
+UIS.InputBegan:Connect(function(input, gpe)
+	if gpe then return end
+	if input.KeyCode == Enum.KeyCode.W then control.F = 1 end
+	if input.KeyCode == Enum.KeyCode.S then control.B = -1 end
+	if input.KeyCode == Enum.KeyCode.A then control.L = -1 end
+	if input.KeyCode == Enum.KeyCode.D then control.R = 1 end
+	if input.KeyCode == Enum.KeyCode.Space then control.U = 1 end
+	if input.KeyCode == Enum.KeyCode.LeftControl then control.D = -1 end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.W then control.F = 0 end
+	if input.KeyCode == Enum.KeyCode.S then control.B = 0 end
+	if input.KeyCode == Enum.KeyCode.A then control.L = 0 end
+	if input.KeyCode == Enum.KeyCode.D then control.R = 0 end
+	if input.KeyCode == Enum.KeyCode.Space then control.U = 0 end
+	if input.KeyCode == Enum.KeyCode.LeftControl then control.D = 0 end
+end)
+
+-- Start flying
+local function startFlying()
+	if flying then return end
+	flying = true
+
+	local speed = tonumber(speedBox.Text) or 50
+
+	bg = Instance.new("BodyGyro", hrp)
+	bg.P = 9e4
+	bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+	bg.CFrame = hrp.CFrame
+
+	bv = Instance.new("BodyVelocity", hrp)
+	bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+	bv.Velocity = Vector3.zero
+
+	RunService.RenderStepped:Connect(function()
+		if flying then
+			speed = tonumber(speedBox.Text) or 50
+
+			local cam = workspace.CurrentCamera
+			local moveVec = Vector3.new(
+				control.L + control.R,
+				control.U + control.D,
+				control.F + control.B
+		 )
+
+			if moveVec.Magnitude > 0 then
+				moveVec = cam.CFrame:VectorToWorldSpace(moveVec.Unit)
+			end
+
+			bv.Velocity = moveVec * speed
+			bg.CFrame = cam.CFrame
+		end
+	end)
+end
+
+-- Stop flying
+local function stopFlying()
+	flying = false
+	if bv then bv:Destroy() end
+	if bg then bg:Destroy() end
+end
+
+-- Toggle Button
+flyButton.MouseButton1Click:Connect(function()
+	if flying then
+		stopFlying()
+		flyButton.Text = "Toggle Fly"
+	else
+		startFlying()
+		flyButton.Text = "Flying... Click to Stop"
+	end
+end)
